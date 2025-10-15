@@ -26,11 +26,12 @@ int main(void)
             SDL_Quit();
             return 1;
         });
+    SDL_RaiseWindow(win);
 
     // TODO: these should be defined in lua
     const double step_size = 0.01;
-    const double ymin = -1, ymax = 1;
     const double xmin = -6.28, xmax = 6.28;
+    const double ymin = -1, ymax = 1;
 
     // draw everything once and let the loop only handle events
     // TODO: make this be triggred on key event or lua change?
