@@ -17,5 +17,8 @@ struct plotrr
 
 void draw_axis(struct plotrr *prr);
 void draw_fn(struct plotrr *prr, double(f)(double));
+void draw_full(struct plotrr *prr, double(f)(double));
+struct plotrr load_plot_settings(SDL_Renderer *ren, int width, int height,
+                                 const char *script_path);
 
 #endif

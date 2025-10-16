@@ -1,13 +1,9 @@
-M = {}
+PL.step = .1
+PL.xmin = -3.14
+PL.xmax = 3.14
+PL.ymin = -1
+PL.ymax = 1
 
-M.step = .1
-M.xmin = -6.28
-M.xmax = 6.28
-M.ymin = -2
-M.ymax = 2
-
-function M.f(x)
+function PL.f(x)
     return math.sin(x)
 end
-
-return M

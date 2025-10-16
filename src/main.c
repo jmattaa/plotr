@@ -1,6 +1,6 @@
 #include "fdraw.h"
+#include "init_lua.h"
 #include <SDL3/SDL.h>
-#include <math.h>
 #include <stdio.h>
 
 #define SDL_Panic(...)                                                         \
@@ -9,10 +9,37 @@
         __VA_ARGS__;                                                           \
     }
 
-// TODO: make this in lua
-static double f(double x) { return sin(x); }
+static double lua_f(double x)
+{
+    lua_getglobal(L, "PL");
+    if (!lua_istable(L, -1))
+    {
+        lua_pop(L, 1);
+        return 0;
+    }
 
-int main(void)
+    lua_getfield(L, -1, "f");
+    if (!lua_isfunction(L, -1))
+    {
+        lua_pop(L, 2);
+        return 0;
+    }
+
+    lua_pushnumber(L, x);
+    if (lua_pcall(L, 1, 1, 0) != LUA_OK)
+    {
+        printf("Lua error: %s\n", lua_tostring(L, -1));
+        lua_pop(L, 1);
+        lua_pop(L, 1);
+        return 0;
+    }
+
+    double result = lua_tonumber(L, -1);
+    lua_pop(L, 2); // pop result and PL table
+    return result;
+}
+
+int main(int argc, char **argv)
 {
     if (!SDL_Init(SDL_INIT_VIDEO))
         SDL_Panic(return 1;);
@@ -26,25 +53,37 @@ int main(void)
             SDL_Quit();
             return 1;
         });
-    SDL_RaiseWindow(win);
+    if (!win)
+        SDL_Panic({
+            SDL_Quit();
+            return 1;
+        });
+    if (!ren)
+        SDL_Panic({
+            SDL_DestroyWindow(win);
+            SDL_Quit();
+            return 1;
+        });
+    if (!SDL_RaiseWindow(win))
+        printf("warning: could not raise window %s\n", SDL_GetError());
 
-    // TODO: these should be defined in lua
-    const double step_size = 0.01;
-    const double xmin = -6.28, xmax = 6.28;
-    const double ymin = -1, ymax = 1;
+    const char *script_path = argc > 1 ? argv[1] : "./plotr.lua";
+    if (!init_lua())
+    {
+        printf("error initializing lua\n");
+        SDL_DestroyWindow(win);
+        SDL_DestroyRenderer(ren);
+        SDL_Quit();
+        return 1;
+    }
 
     // draw everything once and let the loop only handle events
     // TODO: make this be triggred on key event or lua change?
     SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
     SDL_RenderClear(ren);
 
-    struct plotrr prr = {ren, xmin, xmax, ymin, ymax, step_size, width, height};
-    SDL_SetRenderDrawColor(ren, 200, 200, 200, 255);
-    draw_axis(&prr);
-
-    SDL_SetRenderDrawColor(ren, 0, 0, 0, 255);
-    draw_fn(&prr, f);
-    SDL_RenderPresent(ren);
+    struct plotrr prr = load_plot_settings(ren, width, height, script_path);
+    draw_full(&prr, lua_f);
 
     int running = 1;
     while (running)
@@ -52,13 +91,25 @@ int main(void)
         SDL_Event e;
         while (SDL_PollEvent(&e))
         {
-            if (e.type == SDL_EVENT_QUIT)
+            switch (e.type)
+            {
+            case SDL_EVENT_QUIT:
                 running = 0;
+            case SDL_EVENT_KEY_DOWN:
+                if (e.key.key == SDLK_R)
+                {
+                    SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
+                    SDL_RenderClear(ren);
+                    prr = load_plot_settings(ren, width, height, script_path);
+                    draw_full(&prr, lua_f);
+                }
+            }
         }
 
         SDL_Delay(16);
     }
 
+    lua_destroy();
     SDL_DestroyRenderer(ren);
     SDL_DestroyWindow(win);
     SDL_Quit();

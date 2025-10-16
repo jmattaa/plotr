@@ -2,11 +2,11 @@
 # requires at least quickbuild 0.8.0
 cc = "gcc";
 
-cflags = "-Iinclude $(pkg-config --cflags SDL3)";
+cflags = "-Iinclude $(pkg-config --cflags SDL3 lua)";
 cflagsdev = "-g -Wall -Wextra -fsanitize=address [cflags]";
 cflagsrel = "-O3 [cflags]";
 
-lflags = "$(pkg-config --libs SDL3)";
+lflags = "$(pkg-config --libs SDL3 lua)";
 lflagsdev = "-g -fsanitize=address [lflags]";
 lflagsrel = "-O3 [lflags]";
 
@@ -21,7 +21,8 @@ rel_exec = "./build/rel/plotr";
 
 "dev" {
     depends = "mkdirs", "build_devobjs";
-    run = "[cc] [lflagsdev] -o [dev_exec] [devobjs]";
+    run = "[cc] [lflagsdev] -o [dev_exec] [devobjs]",
+    "cp default_plotr.lua $(dirname [dev_exec])";
 }
 
 # abstraction for building objs so we build parallel and go brrrrr
@@ -32,7 +33,8 @@ rel_exec = "./build/rel/plotr";
 
 "rel" {
     depends = "mkdirs", "build_relobjs";
-    run = "[cc] [lflagsrel] -o [rel_exec] [relobjs]";
+    run = "[cc] [lflagsrel] -o [rel_exec] [relobjs]",
+    "cp default_plotr.lua $(dirname [dev_exec])";
 }
 
 "build_relobjs" {
